@@ -20,13 +20,17 @@ const supabase = new SupabaseService();
 const init = async () => {
   const server = Hapi.server({
     port: process.env.PORT || 3000,
-    host: '0.0.0.0',
+    host: 'localhost',
     routes: {
       cors: {
         origin: ['https://cognir-ainotes-prod.vercel.app', 'http://localhost:5173'],
         credentials: true
       }
-    }
+    },
+    // debug: {
+    //   request: ['error'],
+    //   log: ['error']
+    // }
   });
 
   // cookie config for refresh token
@@ -34,7 +38,7 @@ const init = async () => {
     ttl: null,
     isHttpOnly: true,
     isSecure: process.env.NODE_ENV === 'production',
-    isSameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+    isSameSite: 'Lax',
     path: '/'
   });
 
@@ -76,11 +80,10 @@ const init = async () => {
     { plugin: notesPlugin, options: {} },
     { plugin: aiAssistantPlugin, options: {} },
     { plugin: usersPlugin, options: {} },
-  ])
-
-  // register routes
-  // registerAuthRoutes(server);
-  // registerUserRoutes(server);
+  ]);
+  server.events.on('response', (request) => {
+    console.log(request.response);
+  });
 
   await server.start();
   console.log(`Server running at: ${server.info.uri}`);

@@ -49,8 +49,8 @@ class AuthHandler{
     h.state('refresh_token', refreshToken, {
       ttl: expiresAt * 1000 - Date.now(),
       isHttpOnly: true,
-      isSecure: process.env.NODE_ENV === 'production',
-      isSameSite: 'Lax',
+    isSecure: process.env.NODE_ENV === 'production',
+    isSameSite: 'None',
       path: '/'
     });
 
@@ -68,6 +68,7 @@ class AuthHandler{
   }
 
   loginGoogleHandler = async (request, h) => {
+    console.log("GOOGLE AUTH CALLBACK:", request.auth);
     const profile = request.auth.credentials?.profile;
     if (!profile) return Boom.unauthorized('No profile from Google');
 
@@ -89,29 +90,9 @@ class AuthHandler{
     }
     let user = await this._supabaseDB.getUserByEmail(userData);
 
-    // if (!user & email) {
-    //   user = db.getUserByEmail(email);
-    // }
-
     if (!user) {
-      // user = db.createUser({
-      //   email: email || `google_${googleId}@noemail`,
-      //   name,
-      //   googleId,
-      //   avatar,
-      //   roles: ['user']
-      // });
       user = await this._supabaseDB.addUser(userData);
     } 
-    // else {
-    //   if (!user.google_id) {
-    //     db.updateUserGoogleId(user.id, googleId);
-    //   }
-
-    //   if (!user.avatar && avatar) {
-    //     db.updateUserAvatar(user.id, avatar);
-    //   }
-    // }
     
     const accessToken = auth.signAccessToken(user);
 
@@ -120,7 +101,7 @@ class AuthHandler{
       ttl: Math.max(0, expiresAt * 1000 - Date.now()),
       isHttpOnly: true,
       isSecure: process.env.NODE_ENV === 'production',
-      isSameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      isSameSite: 'Lax',
       path: '/'
     });
 
@@ -179,7 +160,6 @@ class AuthHandler{
     }
 
     h.unstate('refresh_token');
-    // await this._supabaseDB.deleteUser(user);
     return { ok: true };
   }
 };
